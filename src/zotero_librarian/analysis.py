@@ -10,8 +10,25 @@ from typing import Any
 import httpx
 from pyzotero import zotero
 
-from .attachments import _extract_docling, _extract_mineru, _find_pdf_attachment, _resolve_pdf_extractor
+# from .attachments import _extract_docling, _extract_mineru, _find_pdf_attachment, _resolve_pdf_extractor
 from .connector import error_result, local_write
+
+
+def _extract_docling(*args, **kwargs):
+    raise NotImplementedError()
+
+
+def _extract_mineru(*args, **kwargs):
+    raise NotImplementedError()
+
+
+def _find_pdf_attachment(*args, **kwargs):
+    raise NotImplementedError()
+
+
+def _resolve_pdf_extractor(*args, **kwargs):
+    return "docling"
+
 
 _TOC_INDEX_TAG = "_toc_index"
 
@@ -21,7 +38,9 @@ def _call_llm(text: str, model: str) -> str:
 
     Expects OPENCODE_LLM_API_BASE and OPENCODE_LLM_API_KEY env vars (or OpenAI defaults).
     """
-    api_key = os.environ.get("OPENCODE_LLM_API_KEY", os.environ.get("OPENAI_API_KEY", ""))
+    api_key = os.environ.get(
+        "OPENCODE_LLM_API_KEY", os.environ.get("OPENAI_API_KEY", "")
+    )
     api_base = os.environ.get(
         "OPENCODE_LLM_API_BASE",
         os.environ.get("OPENAI_API_BASE", "https://api.openai.com/v1"),
@@ -43,14 +62,19 @@ def _call_llm(text: str, model: str) -> str:
     payload = {
         "model": model,
         "messages": [
-            {"role": "system", "content": "You are a helpful assistant that creates structured TOC notes."},
+            {
+                "role": "system",
+                "content": "You are a helpful assistant that creates structured TOC notes.",
+            },
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.0,
     }
 
     with httpx.Client(timeout=120.0) as client:
-        response = client.post(f"{api_base.rstrip('/')}/chat/completions", json=payload, headers=headers)
+        response = client.post(
+            f"{api_base.rstrip('/')}/chat/completions", json=payload, headers=headers
+        )
         response.raise_for_status()
         data = response.json()
         return data["choices"][0]["message"]["content"]
@@ -88,7 +112,12 @@ def generate_toc_note(
     try:
         item = zot.item(item_key)
     except Exception as exc:
-        return error_result(operation, "fetch_item", f"Error fetching item: {exc}", details={"item_key": item_key})
+        return error_result(
+            operation,
+            "fetch_item",
+            f"Error fetching item: {exc}",
+            details={"item_key": item_key},
+        )
 
     # Check for existing TOC notes
     existing_note_keys: list[str] = []
@@ -100,7 +129,9 @@ def generate_toc_note(
                 if _TOC_INDEX_TAG in tags:
                     existing_note_keys.append(child["key"])
     except Exception as exc:
-        return error_result(operation, "check_children", str(exc), details={"item_key": item_key})
+        return error_result(
+            operation, "check_children", str(exc), details={"item_key": item_key}
+        )
 
     if existing_note_keys and not force:
         return {
