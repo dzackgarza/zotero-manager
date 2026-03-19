@@ -10,25 +10,13 @@ from typing import Any
 import httpx
 from pyzotero import zotero
 
-# from .attachments import _extract_docling, _extract_mineru, _find_pdf_attachment, _resolve_pdf_extractor
+from .attachments import (
+    _extract_docling,
+    _extract_mineru,
+    _find_pdf_attachment,
+    _resolve_pdf_extractor,
+)
 from .connector import error_result, local_write
-
-
-def _extract_docling(*args, **kwargs):
-    raise NotImplementedError()
-
-
-def _extract_mineru(*args, **kwargs):
-    raise NotImplementedError()
-
-
-def _find_pdf_attachment(*args, **kwargs):
-    raise NotImplementedError()
-
-
-def _resolve_pdf_extractor(*args, **kwargs):
-    return "docling"
-
 
 _TOC_INDEX_TAG = "_toc_index"
 

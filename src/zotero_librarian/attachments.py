@@ -13,15 +13,14 @@ import httpx
 from pyzotero import zotero
 
 from .connector import (
-    ConnectorWriteError,
     FULLTEXT_ATTACH_PATH,
     MIN_LOCAL_PLUGIN_VERSION,
+    ConnectorWriteError,
     endpoint_url,
     error_result,
     local_write,
     require_local_plugin_version,
 )
-
 
 FULLTEXT_ATTACH_URL = endpoint_url(FULLTEXT_ATTACH_PATH)
 FULLTEXT_ATTACH_TIMEOUT = 30.0
@@ -30,7 +29,10 @@ FULLTEXT_ALLOWED_DIRS = (Path("/tmp"), Path("/var/tmp"))
 
 def _is_fulltext_allowed_path(file_path: Path) -> bool:
     resolved = file_path.resolve()
-    return any(resolved == allowed_dir or allowed_dir in resolved.parents for allowed_dir in FULLTEXT_ALLOWED_DIRS)
+    return any(
+        resolved == allowed_dir or allowed_dir in resolved.parents
+        for allowed_dir in FULLTEXT_ALLOWED_DIRS
+    )
 
 
 def _stage_file_for_fulltext_attach(file_path: Path) -> tuple[Path, bool]:
@@ -152,7 +154,9 @@ def attach_file_to_item(
         return error_result(
             operation,
             "fulltext_attach_endpoint",
-            response_data.get("error", "The /fulltext-attach endpoint reported a failure."),
+            response_data.get(
+                "error", "The /fulltext-attach endpoint reported a failure."
+            ),
             details={
                 "parent_item_key": parent_item_key,
                 "file_path": file_path,
@@ -175,7 +179,9 @@ def attach_file_to_item(
     }
 
 
-def upload_pdf(zot: zotero.Zotero, parent_item_key: str, pdf_path: str, title: str = None) -> dict:
+def upload_pdf(
+    zot: zotero.Zotero, parent_item_key: str, pdf_path: str, title: str = None
+) -> dict:
     """Upload a PDF file as an attachment to an item.
 
     Uses the installed local `/fulltext-attach` plugin endpoint to attach the
@@ -219,7 +225,9 @@ def upload_pdf(zot: zotero.Zotero, parent_item_key: str, pdf_path: str, title: s
     )
 
 
-def download_attachment(zot: zotero.Zotero, attachment_key: str, output_path: str) -> dict:
+def download_attachment(
+    zot: zotero.Zotero, attachment_key: str, output_path: str
+) -> dict:
     """Download an attachment file from Zotero to local storage.
 
     Retrieves the actual file content for an attachment item and saves it
@@ -234,17 +242,24 @@ def download_attachment(zot: zotero.Zotero, attachment_key: str, output_path: st
         Dict with "success" (bool) and either "message" (str) on success or "error" (str) on failure
     """
     from pathlib import Path
+
     import httpx
 
     try:
         # Get attachment item info
         attachment = zot.item(attachment_key)
         if not attachment:
-            return {"success": False, "error": f"Attachment not found: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Attachment not found: {attachment_key}",
+            }
 
         # Verify it's an attachment
         if attachment.get("data", {}).get("itemType") != "attachment":
-            return {"success": False, "error": f"Item is not an attachment: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Item is not an attachment: {attachment_key}",
+            }
 
         # Get the file download URL from local API
         download_url = f"http://localhost:23119/api/users/0/items/{attachment_key}/file"
@@ -257,7 +272,10 @@ def download_attachment(zot: zotero.Zotero, attachment_key: str, output_path: st
         )
 
         if response.status_code != 200:
-            return {"success": False, "error": f"Download failed with status {response.status_code}"}
+            return {
+                "success": False,
+                "error": f"Download failed with status {response.status_code}",
+            }
 
         # Write to output path
         output_file = Path(output_path)
@@ -266,7 +284,10 @@ def download_attachment(zot: zotero.Zotero, attachment_key: str, output_path: st
         with open(output_file, "wb") as f:
             f.write(response.content)
 
-        return {"success": True, "message": f"Downloaded {len(response.content)} bytes to {output_path}"}
+        return {
+            "success": True,
+            "message": f"Downloaded {len(response.content)} bytes to {output_path}",
+        }
 
     except httpx.HTTPError as e:
         return {"success": False, "error": f"HTTP error during download: {str(e)}"}
@@ -291,10 +312,16 @@ def delete_attachment(zot: zotero.Zotero, attachment_key: str) -> dict:
         # Verify the item exists and is an attachment
         attachment = zot.item(attachment_key)
         if not attachment:
-            return {"success": False, "error": f"Attachment not found: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Attachment not found: {attachment_key}",
+            }
 
         if attachment.get("data", {}).get("itemType") != "attachment":
-            return {"success": False, "error": f"Item is not an attachment: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Item is not an attachment: {attachment_key}",
+            }
 
         return local_write(
             "trash_item",
@@ -322,29 +349,41 @@ def extract_text_from_pdf(zot: zotero.Zotero, attachment_key: str) -> dict:
     Note:
         Requires pdfplumber package: pip install pdfplumber
     """
-    import tempfile
     import os
+    import tempfile
 
     try:
         # Get attachment item info
         attachment = zot.item(attachment_key)
         if not attachment:
-            return {"success": False, "error": f"Attachment not found: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Attachment not found: {attachment_key}",
+            }
 
         # Verify it's a PDF attachment
         item_data = attachment.get("data", {})
         if item_data.get("itemType") != "attachment":
-            return {"success": False, "error": f"Item is not an attachment: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Item is not an attachment: {attachment_key}",
+            }
 
         content_type = item_data.get("contentType", "")
         if content_type != "application/pdf":
-            return {"success": False, "error": f"Attachment is not a PDF (content type: {content_type})"}
+            return {
+                "success": False,
+                "error": f"Attachment is not a PDF (content type: {content_type})",
+            }
 
         # Try to import pdfplumber
         try:
             import pdfplumber
         except ImportError:
-            return {"success": False, "error": "pdfplumber not installed. Run: pip install pdfplumber"}
+            return {
+                "success": False,
+                "error": "pdfplumber not installed. Run: pip install pdfplumber",
+            }
 
         # Download the PDF to a temporary file
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp_file:
@@ -382,6 +421,7 @@ def _slugify(text: str, max_len: int = 80) -> str:
     characters (except underscores), and truncates to max_len characters.
     """
     import re
+
     text = text.lower()
     text = re.sub(r"\s+", "_", text)
     text = re.sub(r"[^\w]", "", text)  # \w matches [a-zA-Z0-9_]
@@ -479,50 +519,20 @@ def rename_pdf_attachments(
     return results
 
 
-def extract_and_attach_text(
+_EXTRACTORS = ("docling", "mineru")
+
+
+def _find_pdf_attachment(
     zot: zotero.Zotero,
     item_key: str,
-    *,
-    extractor: str = "pdftotext",
-) -> dict[str, Any]:
-    """Extract text from a PDF attachment and upload it as a .txt attachment.
+    operation: str,
+) -> dict[str, Any] | tuple[str, Path]:
+    """Locate the first PDF attachment for item_key on disk."""
+    from .connector import result_from_exception
 
-    Finds the first PDF attachment child of item_key, runs pdftotext
-    (from poppler-utils) to extract text, saves it to a temp file, and
-    uploads it via upload_pdf (which handles the /fulltext-attach endpoint).
-
-    Requires: pdftotext (poppler-utils) installed and on PATH.
-
-    Args:
-        zot: Zotero client
-        item_key: Key of the parent Zotero item.
-        extractor: Extraction command to use.  Currently only "pdftotext"
-                   is supported.
-
-    Returns:
-        Dict with 'success' bool and relevant details.  If no PDF attachment
-        exists, returns a structured error result rather than raising.
-    """
-    import subprocess
-    import tempfile
-    import os
-    from pathlib import Path as _Path
-
-    operation = "extract_and_attach_text"
-
-    if extractor != "pdftotext":
-        return error_result(
-            operation,
-            "input_validation",
-            f"Unsupported extractor: {extractor!r}.  Only 'pdftotext' is supported.",
-            details={"item_key": item_key, "extractor": extractor},
-        )
-
-    # Locate PDF attachment
     try:
         children = zot.children(item_key)
     except Exception as exc:
-        from .connector import result_from_exception
         return result_from_exception(operation, exc)
 
     pdf_attachment = next(
@@ -543,7 +553,6 @@ def extract_and_attach_text(
             details={"item_key": item_key},
         )
 
-    # Resolve path on disk: ~/Zotero/storage/<att_key>/<filename>
     att_data = pdf_attachment["data"]
     att_key = pdf_attachment["key"]
     filename = att_data.get("filename", "")
@@ -555,7 +564,7 @@ def extract_and_attach_text(
             details={"item_key": item_key, "attachment_key": att_key},
         )
 
-    pdf_path = _Path.home() / "Zotero" / "storage" / att_key / filename
+    pdf_path = Path.home() / "Zotero" / "storage" / att_key / filename
     if not pdf_path.exists():
         return error_result(
             operation,
@@ -568,61 +577,159 @@ def extract_and_attach_text(
             },
         )
 
-    # Run pdftotext
+    return att_key, pdf_path
+
+
+def _extract_docling(pdf_path: Path, tmp_dir: Path) -> tuple[Path, str]:
+    """Run docling via uvx and return (output_path, title)."""
+    import subprocess
+
     try:
-        proc = subprocess.run(
-            ["pdftotext", str(pdf_path), "-"],
+        subprocess.run(
+            [
+                "uvx",
+                "--from",
+                "docling",
+                "docling",
+                str(pdf_path),
+                "--to",
+                "md",
+                "--output",
+                str(tmp_dir),
+            ],
             capture_output=True,
             check=True,
             text=True,
         )
-        extracted_text = proc.stdout
-    except FileNotFoundError:
-        return error_result(
-            operation,
-            "pdftotext_not_found",
-            "pdftotext is not installed or not on PATH.  Install poppler-utils.",
-            details={"item_key": item_key, "pdf_path": str(pdf_path)},
-        )
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            "uvx not found. Install uv: https://docs.astral.sh/uv/"
+        ) from exc
     except subprocess.CalledProcessError as exc:
-        return error_result(
-            operation,
-            "pdftotext_failed",
-            f"pdftotext exited with code {exc.returncode}: {exc.stderr.strip()}",
-            details={
-                "item_key": item_key,
-                "pdf_path": str(pdf_path),
-                "stderr": exc.stderr,
-            },
-        )
+        raise RuntimeError(
+            f"docling exited {exc.returncode}: {exc.stderr.strip()}"
+        ) from exc
 
-    # Save to a temp .txt file and upload
-    stem = _Path(filename).stem
-    txt_title = stem + ".txt"
+    out_path = tmp_dir / (pdf_path.stem + ".md")
+    if not out_path.exists():
+        raise RuntimeError(f"docling ran but expected output not found: {out_path}")
+    return out_path, pdf_path.stem + "_docling.md"
 
-    with tempfile.NamedTemporaryFile(
-        prefix="zotero-text-",
-        suffix=".txt",
-        dir="/tmp",
-        delete=False,
-        mode="w",
-        encoding="utf-8",
-    ) as tmp:
-        tmp.write(extracted_text)
-        tmp_path = tmp.name
+
+def _extract_mineru(
+    pdf_path: Path,
+    tmp_dir: Path,
+    *,
+    mineru_cmd: str,
+) -> tuple[Path, str]:
+    """Run MinerU and return (output_path, title)."""
+    import subprocess
 
     try:
-        # upload_pdf / attach_file_to_item works for any file; txt upload is fine
-        upload_result = attach_file_to_item(
-            zot,
-            item_key,
-            tmp_path,
-            title=txt_title,
-            operation=operation,
+        subprocess.run(
+            [mineru_cmd, "-p", str(pdf_path), "-o", str(tmp_dir), "-m", "auto"],
+            capture_output=True,
+            check=True,
+            text=True,
         )
-    finally:
-        if os.path.exists(tmp_path):
-            os.unlink(tmp_path)
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            f"MinerU command not found: {mineru_cmd!r}. "
+            "Set ZOTERO_MINERU_CMD to the full path, or install magic-pdf."
+        ) from exc
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"MinerU exited {exc.returncode}: {exc.stderr.strip()}"
+        ) from exc
+
+    stem = pdf_path.stem
+    out_path = tmp_dir / stem / "auto" / (stem + ".md")
+    if not out_path.exists():
+        raise RuntimeError(f"MinerU ran but expected output not found: {out_path}")
+    return out_path, stem + "_mineru.md"
+
+
+def _resolve_pdf_extractor(extractor: str | None) -> str:
+    selected = (extractor or "docling").strip().lower()
+    if selected not in _EXTRACTORS:
+        raise ValueError(
+            f"Unknown extractor: {selected!r}. Choose from: {', '.join(_EXTRACTORS)}"
+        )
+    return selected
+
+
+def extract_and_attach_text(
+    zot: zotero.Zotero,
+    item_key: str,
+    *,
+    extractor: str = "docling",
+    mineru_cmd: str | None = None,
+) -> dict[str, Any]:
+    """Extract text from a PDF attachment and upload the result as Markdown."""
+    import os
+
+    operation = "extract_and_attach_text"
+
+    try:
+        selected_extractor = _resolve_pdf_extractor(extractor)
+    except ValueError as exc:
+        return error_result(
+            operation,
+            "input_validation",
+            str(exc),
+            details={"item_key": item_key, "extractor": extractor},
+        )
+
+    found = _find_pdf_attachment(zot, item_key, operation)
+    if isinstance(found, dict):
+        return found
+    att_key, pdf_path = found
+
+    with tempfile.TemporaryDirectory(prefix="zotero-extract-") as tmp_str:
+        tmp_dir = Path(tmp_str)
+        try:
+            if selected_extractor == "docling":
+                out_path, title = _extract_docling(pdf_path, tmp_dir)
+            else:
+                cmd = mineru_cmd or os.environ.get("ZOTERO_MINERU_CMD", "magic-pdf")
+                out_path, title = _extract_mineru(
+                    pdf_path,
+                    tmp_dir,
+                    mineru_cmd=cmd,
+                )
+        except RuntimeError as exc:
+            return error_result(
+                operation,
+                f"{selected_extractor}_failed",
+                str(exc),
+                details={
+                    "item_key": item_key,
+                    "pdf_path": str(pdf_path),
+                    "extractor": selected_extractor,
+                },
+            )
+
+        characters = out_path.stat().st_size
+
+        with tempfile.NamedTemporaryFile(
+            prefix="zotero-upload-",
+            suffix=out_path.suffix,
+            dir="/tmp",
+            delete=False,
+        ) as staged:
+            staged_path = staged.name
+        try:
+            shutil.copy2(out_path, staged_path)
+            upload_result = attach_file_to_item(
+                zot,
+                item_key,
+                staged_path,
+                title=title,
+                operation=operation,
+            )
+        finally:
+            if os.path.exists(staged_path):
+                os.unlink(staged_path)
 
     if not upload_result.get("success"):
         return upload_result
@@ -631,13 +738,19 @@ def extract_and_attach_text(
         **upload_result,
         "operation": operation,
         "item_key": item_key,
-        "attachment_key": att_key,
-        "txt_title": txt_title,
-        "characters_extracted": len(extracted_text),
+        "source_pdf_key": att_key,
+        "extractor": selected_extractor,
+        "output_title": title,
+        "characters_extracted": characters,
     }
 
 
-def replace_attachment(zot: zotero.Zotero, attachment_key: str, new_file_path: str) -> dict:
+pdf_processor = extract_and_attach_text
+
+
+def replace_attachment(
+    zot: zotero.Zotero, attachment_key: str, new_file_path: str
+) -> dict:
     """Replace the file content of an existing attachment.
 
     Updates the file content for an attachment item while preserving
@@ -655,11 +768,17 @@ def replace_attachment(zot: zotero.Zotero, attachment_key: str, new_file_path: s
         # Get the attachment item
         attachment = zot.item(attachment_key)
         if not attachment:
-            return {"success": False, "error": f"Attachment not found: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Attachment not found: {attachment_key}",
+            }
 
         # Verify it's an attachment
         if attachment.get("data", {}).get("itemType") != "attachment":
-            return {"success": False, "error": f"Item is not an attachment: {attachment_key}"}
+            return {
+                "success": False,
+                "error": f"Item is not an attachment: {attachment_key}",
+            }
 
         # Check new file exists
         new_file = Path(new_file_path)

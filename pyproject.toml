@@ -4,7 +4,9 @@ version = "0.2.0"
 description = "Programmatic Zotero library management"
 requires-python = ">=3.13"
 dependencies = [
+    "cyclopts>=4.10.0",
     "pyzotero>=1.10.0",
+    "pydantic>=2.12.0",
     "httpx>=0.25.0",
     "rapidfuzz>=3.0.0",
 ]
@@ -25,12 +27,26 @@ packages = ["src/zotero_librarian"]
 
 [dependency-groups]
 dev = [
+    "basedpyright>=1.38.0",
+    "ruff>=0.15.0",
     "pytest>=9.0.2",
     "fastmcp>=0.1.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "A"]
+
+[tool.basedpyright]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
 
 [project.scripts]
 zotero-lib = "zotero_librarian._cli:main"
