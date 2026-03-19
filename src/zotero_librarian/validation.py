@@ -2,7 +2,8 @@
 Validation functions for Zotero item fields (DOI, ISBN, ISSN, URLs).
 """
 
-from typing import Generator
+from collections.abc import Generator
+
 from pyzotero import zotero
 
 from .client import _all_items
@@ -11,6 +12,7 @@ from .client import _all_items
 def validate_doi(doi: str) -> bool:
     """Check if DOI format is valid."""
     import re
+
     pattern = r"10\.\d{4,9}/[-._;()/:A-Z0-9]+"
     return bool(re.match(pattern, doi, re.IGNORECASE))
 
@@ -18,6 +20,7 @@ def validate_doi(doi: str) -> bool:
 def validate_isbn(isbn: str) -> bool:
     """Check if ISBN format is valid (ISBN-10 or ISBN-13)."""
     import re
+
     isbn = isbn.replace("-", "").replace(" ", "")
     if len(isbn) == 10:
         return bool(re.match(r"\d{9}[\dX]", isbn))
@@ -29,10 +32,11 @@ def validate_isbn(isbn: str) -> bool:
 def validate_issn(issn: str) -> bool:
     """Check if ISSN format is valid."""
     import re
+
     return bool(re.match(r"\d{4}-\d{3}[\dX]", issn))
 
 
-def items_with_invalid_doi(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_with_invalid_doi(zot: zotero.Zotero) -> Generator[dict]:
     """Find items with invalid DOI format."""
     for item in _all_items(zot):
         doi = item["data"].get("DOI", "")
@@ -40,7 +44,7 @@ def items_with_invalid_doi(zot: zotero.Zotero) -> Generator[dict, None, None]:
             yield item
 
 
-def items_with_invalid_isbn(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_with_invalid_isbn(zot: zotero.Zotero) -> Generator[dict]:
     """Find items with invalid ISBN format."""
     for item in _all_items(zot):
         isbn = item["data"].get("ISBN", "")
@@ -48,7 +52,7 @@ def items_with_invalid_isbn(zot: zotero.Zotero) -> Generator[dict, None, None]:
             yield item
 
 
-def items_with_invalid_issn(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_with_invalid_issn(zot: zotero.Zotero) -> Generator[dict]:
     """Find items with invalid ISSN format."""
     for item in _all_items(zot):
         issn = item["data"].get("ISSN", "")
@@ -56,9 +60,10 @@ def items_with_invalid_issn(zot: zotero.Zotero) -> Generator[dict, None, None]:
             yield item
 
 
-def items_with_broken_urls(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_with_broken_urls(zot: zotero.Zotero) -> Generator[dict]:
     """Find items with malformed URLs."""
     import re
+
     url_pattern = re.compile(r"^https?://")
     for item in _all_items(zot):
         url = item["data"].get("url", "")
@@ -69,8 +74,8 @@ def items_with_broken_urls(zot: zotero.Zotero) -> Generator[dict, None, None]:
 def items_with_placeholder_text(
     zot: zotero.Zotero,
     field: str,
-    patterns: list[str]
-) -> Generator[dict, None, None]:
+    patterns: list[str],
+) -> Generator[dict]:
     """Find items with placeholder text in a field."""
     for item in _all_items(zot):
         value = item["data"].get(field, "") or ""
@@ -78,8 +83,6 @@ def items_with_placeholder_text(
             yield item
 
 
-def items_with_placeholder_titles(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_with_placeholder_titles(zot: zotero.Zotero) -> Generator[dict]:
     """Find items with placeholder titles."""
-    yield from items_with_placeholder_text(
-        zot, "title", ["untitled", "[no title]", "todo", "tbd"]
-    )
+    yield from items_with_placeholder_text(zot, "title", ["untitled", "[no title]", "todo", "tbd"])

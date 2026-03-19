@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import difflib
-import json
 import re
 import shutil
 import tempfile
@@ -133,9 +132,7 @@ def batch_add_identifiers(
             if not import_result.get("success"):
                 counts["failed"] += 1
                 failure = {"identifier": identifier, "status": "failed", **import_result}
-                results.append(
-                    failure
-                )
+                results.append(failure)
                 continue
 
             item = zot.item(import_result["item_key"])
@@ -221,7 +218,11 @@ def _match_citation_in_scope(items: list[dict], author: str, year: str) -> dict 
             if not last_name:
                 continue
             candidate = last_name.lower().rstrip(",")
-            if candidate == needle or candidate.startswith(needle[:4]) or needle.startswith(candidate[:4]):
+            if (
+                candidate == needle
+                or candidate.startswith(needle[:4])
+                or needle.startswith(candidate[:4])
+            ):
                 return item
     return None
 
@@ -230,11 +231,7 @@ def _match_citation_via_search(zot: zotero.Zotero, author: str, year: str) -> di
     query = f"{author.split()[0]} {year}"
     candidates = zot.items(q=query, qmode="titleCreatorYear", limit=25)
     return _match_citation_in_scope(
-        [
-            item
-            for item in candidates
-            if item["data"].get("itemType") not in {"attachment", "note"}
-        ],
+        [item for item in candidates if item["data"].get("itemType") not in {"attachment", "note"}],
         author,
         year,
     )
@@ -470,10 +467,7 @@ def update_missing_dois(
     candidates = [
         item
         for item in tagged_items
-        if any(
-            tag.get("tag", "") == _NO_DOI_TAG
-            for tag in item["data"].get("tags", [])
-        )
+        if any(tag.get("tag", "") == _NO_DOI_TAG for tag in item["data"].get("tags", []))
     ]
 
     if limit is not None:

@@ -1,8 +1,8 @@
-from __future__ import annotations
-
 """
 Attachment file operations for Zotero library items.
 """
+
+from __future__ import annotations
 
 import shutil
 import tempfile
@@ -154,9 +154,7 @@ def attach_file_to_item(
         return error_result(
             operation,
             "fulltext_attach_endpoint",
-            response_data.get(
-                "error", "The /fulltext-attach endpoint reported a failure."
-            ),
+            response_data.get("error", "The /fulltext-attach endpoint reported a failure."),
             details={
                 "parent_item_key": parent_item_key,
                 "file_path": file_path,
@@ -179,9 +177,7 @@ def attach_file_to_item(
     }
 
 
-def upload_pdf(
-    zot: zotero.Zotero, parent_item_key: str, pdf_path: str, title: str = None
-) -> dict:
+def upload_pdf(zot: zotero.Zotero, parent_item_key: str, pdf_path: str, title: str = None) -> dict:
     """Upload a PDF file as an attachment to an item.
 
     Uses the installed local `/fulltext-attach` plugin endpoint to attach the
@@ -225,9 +221,7 @@ def upload_pdf(
     )
 
 
-def download_attachment(
-    zot: zotero.Zotero, attachment_key: str, output_path: str
-) -> dict:
+def download_attachment(zot: zotero.Zotero, attachment_key: str, output_path: str) -> dict:
     """Download an attachment file from Zotero to local storage.
 
     Retrieves the actual file content for an attachment item and saves it
@@ -511,9 +505,7 @@ def rename_pdf_attachments(
             "new_title": entry["new_title"],
         }
         if not dry_run and entry["old_title"] != entry["new_title"]:
-            record["result"] = update_item_fields(
-                zot, entry["key"], {"title": entry["new_title"]}
-            )
+            record["result"] = update_item_fields(zot, entry["key"], {"title": entry["new_title"]})
         results.append(record)
 
     return results
@@ -602,13 +594,9 @@ def _extract_docling(pdf_path: Path, tmp_dir: Path) -> tuple[Path, str]:
             text=True,
         )
     except FileNotFoundError as exc:
-        raise RuntimeError(
-            "uvx not found. Install uv: https://docs.astral.sh/uv/"
-        ) from exc
+        raise RuntimeError("uvx not found. Install uv: https://docs.astral.sh/uv/") from exc
     except subprocess.CalledProcessError as exc:
-        raise RuntimeError(
-            f"docling exited {exc.returncode}: {exc.stderr.strip()}"
-        ) from exc
+        raise RuntimeError(f"docling exited {exc.returncode}: {exc.stderr.strip()}") from exc
 
     out_path = tmp_dir / (pdf_path.stem + ".md")
     if not out_path.exists():
@@ -638,9 +626,7 @@ def _extract_mineru(
             "Set ZOTERO_MINERU_CMD to the full path, or install magic-pdf."
         ) from exc
     except subprocess.CalledProcessError as exc:
-        raise RuntimeError(
-            f"MinerU exited {exc.returncode}: {exc.stderr.strip()}"
-        ) from exc
+        raise RuntimeError(f"MinerU exited {exc.returncode}: {exc.stderr.strip()}") from exc
 
     stem = pdf_path.stem
     out_path = tmp_dir / stem / "auto" / (stem + ".md")
@@ -652,9 +638,7 @@ def _extract_mineru(
 def _resolve_pdf_extractor(extractor: str | None) -> str:
     selected = (extractor or "docling").strip().lower()
     if selected not in _EXTRACTORS:
-        raise ValueError(
-            f"Unknown extractor: {selected!r}. Choose from: {', '.join(_EXTRACTORS)}"
-        )
+        raise ValueError(f"Unknown extractor: {selected!r}. Choose from: {', '.join(_EXTRACTORS)}")
     return selected
 
 
@@ -748,9 +732,7 @@ def extract_and_attach_text(
 pdf_processor = extract_and_attach_text
 
 
-def replace_attachment(
-    zot: zotero.Zotero, attachment_key: str, new_file_path: str
-) -> dict:
+def replace_attachment(zot: zotero.Zotero, attachment_key: str, new_file_path: str) -> dict:
     """Replace the file content of an existing attachment.
 
     Updates the file content for an attachment item while preserving

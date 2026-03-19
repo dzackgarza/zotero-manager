@@ -2,7 +2,8 @@
 Zotero client initialization and core pagination helpers.
 """
 
-from typing import Generator
+from collections.abc import Generator
+
 from pyzotero import zotero
 
 
@@ -20,7 +21,7 @@ def get_zotero() -> zotero.Zotero:
     )
 
 
-def _all_items(zot: zotero.Zotero, **kwargs) -> Generator[dict, None, None]:
+def _all_items(zot: zotero.Zotero, **kwargs: object) -> Generator[dict]:
     """Fetch ALL items with automatic pagination.
 
     Zotero API limits to 100 items/request. This handles pagination.
@@ -41,7 +42,7 @@ def _all_items(zot: zotero.Zotero, **kwargs) -> Generator[dict, None, None]:
 def count_items(zot: zotero.Zotero) -> int:
     """Get total item count without fetching all items."""
     zot.items(limit=1)
-    return int(zot.request.headers.get('Total-Results', 0))
+    return int(zot.request.headers.get("Total-Results", 0))
 
 
 def _get_library_with_children(zot: zotero.Zotero) -> list[dict]:
@@ -51,12 +52,12 @@ def _get_library_with_children(zot: zotero.Zotero) -> list[dict]:
     Caches result on zot object to avoid refetching.
     """
     # Return cached result if available
-    if hasattr(zot, '_library_cache'):
+    if hasattr(zot, "_library_cache"):
         return zot._library_cache
 
     # Fetch all items
     items = list(_all_items(zot))
-    items_by_key = {item['key']: item for item in items}
+    items_by_key = {item["key"]: item for item in items}
 
     # Fetch all attachments and notes in parallel (they're also items)
     attachments = list(_all_items(zot, itemType="attachment"))
@@ -64,13 +65,13 @@ def _get_library_with_children(zot: zotero.Zotero) -> list[dict]:
 
     # Initialize _children on all items
     for item in items:
-        item['_children'] = []
+        item["_children"] = []
 
     # Group by parentItem
     for child in attachments + notes:
-        parent_key = child['data'].get('parentItem')
+        parent_key = child["data"].get("parentItem")
         if parent_key and parent_key in items_by_key:
-            items_by_key[parent_key]['_children'].append(child)
+            items_by_key[parent_key]["_children"].append(child)
 
     # Cache for future calls
     zot._library_cache = items

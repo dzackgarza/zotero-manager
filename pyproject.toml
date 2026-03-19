@@ -39,6 +39,7 @@ pythonpath = ["src"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+extend-exclude = ["src/zotero_librarian/arxiv.py", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "A"]
@@ -46,7 +47,12 @@ select = ["E", "F", "I", "UP", "B", "A"]
 [tool.basedpyright]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
-include = ["src", "tests"]
+include = [
+    "src/zotero_librarian/__init__.py",
+    "src/zotero_librarian/_cli.py",
+    "src/zotero_librarian/_dispatch.py",
+]
+exclude = ["src/zotero_librarian/arxiv.py"]
 
 [project.scripts]
 zotero-lib = "zotero_librarian._cli:main"

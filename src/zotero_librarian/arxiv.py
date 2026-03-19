@@ -14,29 +14,29 @@ Usage:
         list_downloaded_papers,
         read_arxiv_paper,
     )
-    
+
     # Search for papers
     results = search_arxiv_papers("transformer attention", max_results=10, categories=["cs.LG"])
-    
+
     # Download a paper
     download_arxiv_paper("2301.12345", output_dir="~/papers")
-    
+
     # List downloaded papers
     papers = list_downloaded_papers("~/papers")
-    
+
     # Read paper content
     content = read_arxiv_paper("2301.12345", "~/papers")
 """
 
-import arxiv
-import httpx
 import json
 import xml.etree.ElementTree as ET
-from pathlib import Path
-from typing import Any, Dict, List, Optional
 from datetime import datetime
-from dateutil import parser as date_parser
+from pathlib import Path
+from typing import Any
 
+import arxiv
+import httpx
+from dateutil import parser as date_parser
 
 # =============================================================================
 # Configuration
@@ -53,9 +53,26 @@ ARXIV_NS = {
 
 # Valid arXiv category prefixes
 VALID_CATEGORIES = {
-    "cs", "econ", "eess", "math", "physics", "q-bio", "q-fin", "stat",
-    "astro-ph", "cond-mat", "gr-qc", "hep-ex", "hep-lat", "hep-ph",
-    "hep-th", "math-ph", "nlin", "nucl-ex", "nucl-th", "quant-ph",
+    "cs",
+    "econ",
+    "eess",
+    "math",
+    "physics",
+    "q-bio",
+    "q-fin",
+    "stat",
+    "astro-ph",
+    "cond-mat",
+    "gr-qc",
+    "hep-ex",
+    "hep-lat",
+    "hep-ph",
+    "hep-th",
+    "math-ph",
+    "nlin",
+    "nucl-ex",
+    "nucl-th",
+    "quant-ph",
 }
 
 # Complete arXiv category name mappings (from Zotero arXiv.org translator)
@@ -70,7 +87,6 @@ ARXIV_CATEGORIES = {
     "physics": "Physics",
     "q-fin": "Quantitative Finance",
     "stat": "Statistics",
-    
     # Mathematics subcategories
     "math.AC": "Commutative Algebra",
     "math.AG": "Algebraic Geometry",
@@ -104,7 +120,6 @@ ARXIV_CATEGORIES = {
     "math.SG": "Symplectic Geometry",
     "math.SP": "Spectral Theory",
     "math.ST": "Statistics Theory",
-    
     # Physics subcategories
     "acc-phys": "Accelerator Physics",
     "astro-ph": "Astrophysics",
@@ -157,7 +172,6 @@ ARXIV_CATEGORIES = {
     "physics.soc-ph": "Physics and Society",
     "physics.space-ph": "Space Physics",
     "quant-ph": "Quantum Physics",
-    
     # Computer Science subcategories
     "cs.AI": "Artificial Intelligence",
     "cs.AR": "Hardware Architecture",
@@ -199,7 +213,6 @@ ARXIV_CATEGORIES = {
     "cs.SE": "Software Engineering",
     "cs.SI": "Social and Information Networks",
     "cs.SY": "Systems and Control",
-    
     # Other subcategories
     "econ.EM": "Econometrics",
     "econ.GN": "General Economics",
@@ -248,16 +261,16 @@ DEFAULT_STORAGE_PATH = Path.home() / ".arxiv-papers"
 def format_arxiv_category(category: str) -> Optional[str]:
     """
     Format an arXiv category code as a human-readable name.
-    
+
     Matches the Zotero arXiv.org translator's category formatting.
-    
+
     Args:
         category: arXiv category code (e.g., "math.AG", "cs.LG")
-    
+
     Returns:
         Human-readable category name (e.g., "Mathematics - Algebraic Geometry")
         or None if category not found.
-    
+
     Examples:
         >>> format_arxiv_category("math.AG")
         'Mathematics - Algebraic Geometry'
@@ -280,13 +293,13 @@ def format_arxiv_category(category: str) -> Optional[str]:
 def format_arxiv_categories(categories: List[str]) -> List[str]:
     """
     Format a list of arXiv category codes as human-readable names.
-    
+
     Args:
         categories: List of arXiv category codes
-    
+
     Returns:
         List of formatted category names
-    
+
     Example:
         >>> format_arxiv_categories(["math.AG", "math.DG"])
         ['Mathematics - Algebraic Geometry', 'Mathematics - Differential Geometry']
@@ -304,6 +317,7 @@ def format_arxiv_categories(categories: List[str]) -> List[str]:
 # =============================================================================
 # Search Tools
 # =============================================================================
+
 
 def search_arxiv_papers(
     query: str,
@@ -397,8 +411,14 @@ def _raw_arxiv_search(
 
     if date_from or date_to:
         try:
-            start_date = date_parser.parse(date_from).strftime("%Y%m%d0000") if date_from else "199107010000"
-            end_date = date_parser.parse(date_to).strftime("%Y%m%d2359") if date_to else datetime.now().strftime("%Y%m%d2359")
+            start_date = (
+                date_parser.parse(date_from).strftime("%Y%m%d0000") if date_from else "199107010000"
+            )
+            end_date = (
+                date_parser.parse(date_to).strftime("%Y%m%d2359")
+                if date_to
+                else datetime.now().strftime("%Y%m%d2359")
+            )
             # CRITICAL: '+TO+' must remain literal, not URL-encoded
             date_filter = f"submittedDate:[{start_date}+TO+{end_date}]"
             query_parts.append(date_filter)
@@ -452,7 +472,9 @@ def _arxiv_package_search(
     final_query = " ".join(query_parts)
 
     # Determine sort method
-    sort_criterion = arxiv.SortCriterion.SubmittedDate if sort_by == "date" else arxiv.SortCriterion.Relevance
+    sort_criterion = (
+        arxiv.SortCriterion.SubmittedDate if sort_by == "date" else arxiv.SortCriterion.Relevance
+    )
 
     search = arxiv.Search(
         query=final_query,
@@ -489,7 +511,11 @@ def _parse_arxiv_atom_response(xml_text: str) -> List[Dict[str, Any]]:
 
             # Title
             title_elem = entry.find("atom:title", ARXIV_NS)
-            title = title_elem.text.strip().replace("\n", " ") if title_elem is not None and title_elem.text else ""
+            title = (
+                title_elem.text.strip().replace("\n", " ")
+                if title_elem is not None and title_elem.text
+                else ""
+            )
 
             # Authors
             authors = []
@@ -500,7 +526,11 @@ def _parse_arxiv_atom_response(xml_text: str) -> List[Dict[str, Any]]:
 
             # Abstract
             summary_elem = entry.find("atom:summary", ARXIV_NS)
-            abstract = summary_elem.text.strip().replace("\n", " ") if summary_elem is not None and summary_elem.text else ""
+            abstract = (
+                summary_elem.text.strip().replace("\n", " ")
+                if summary_elem is not None and summary_elem.text
+                else ""
+            )
 
             # Categories
             categories = []
@@ -515,7 +545,9 @@ def _parse_arxiv_atom_response(xml_text: str) -> List[Dict[str, Any]]:
 
             # Published date
             published_elem = entry.find("atom:published", ARXIV_NS)
-            published = published_elem.text if published_elem is not None and published_elem.text else ""
+            published = (
+                published_elem.text if published_elem is not None and published_elem.text else ""
+            )
 
             # PDF URL
             pdf_url = None
@@ -526,16 +558,18 @@ def _parse_arxiv_atom_response(xml_text: str) -> List[Dict[str, Any]]:
             if not pdf_url:
                 pdf_url = f"http://arxiv.org/pdf/{paper_id}"
 
-            results.append({
-                "id": short_id,
-                "title": title,
-                "authors": authors,
-                "abstract": abstract,
-                "categories": categories,
-                "published": published,
-                "url": pdf_url,
-                "resource_uri": f"arxiv://{short_id}",
-            })
+            results.append(
+                {
+                    "id": short_id,
+                    "title": title,
+                    "authors": authors,
+                    "abstract": abstract,
+                    "categories": categories,
+                    "published": published,
+                    "url": pdf_url,
+                    "resource_uri": f"arxiv://{short_id}",
+                }
+            )
 
     except ET.ParseError as e:
         raise ValueError(f"Failed to parse arXiv API response: {e}")
@@ -569,6 +603,7 @@ def _validate_categories(categories: List[str]) -> bool:
 # =============================================================================
 # Download Tools
 # =============================================================================
+
 
 def download_arxiv_paper(
     paper_id: str,
@@ -637,6 +672,7 @@ def download_arxiv_paper(
         if convert_to_markdown:
             try:
                 import pymupdf4llm
+
                 markdown = pymupdf4llm.to_markdown(pdf_path, show_progress=False)
                 with open(markdown_path, "w", encoding="utf-8") as f:
                     f.write(markdown)
@@ -666,6 +702,7 @@ def download_arxiv_paper(
 # =============================================================================
 # List Tools
 # =============================================================================
+
 
 def list_downloaded_papers(output_dir: Optional[str] = None) -> List[Dict[str, Any]]:
     """
@@ -706,14 +743,16 @@ def list_downloaded_papers(output_dir: Optional[str] = None) -> List[Dict[str, A
 
         papers = []
         for result in results:
-            papers.append({
-                "id": result.get_short_id(),
-                "title": result.title,
-                "authors": [author.name for author in result.authors],
-                "abstract": result.summary,
-                "links": [link.href for link in result.links],
-                "pdf_url": result.pdf_url,
-            })
+            papers.append(
+                {
+                    "id": result.get_short_id(),
+                    "title": result.title,
+                    "authors": [author.name for author in result.authors],
+                    "abstract": result.summary,
+                    "links": [link.href for link in result.links],
+                    "pdf_url": result.pdf_url,
+                }
+            )
 
         return papers
 
@@ -725,6 +764,7 @@ def list_downloaded_papers(output_dir: Optional[str] = None) -> List[Dict[str, A
 # =============================================================================
 # Read Tools
 # =============================================================================
+
 
 def read_arxiv_paper(paper_id: str, output_dir: Optional[str] = None) -> Dict[str, Any]:
     """
@@ -777,6 +817,7 @@ def read_arxiv_paper(paper_id: str, output_dir: Optional[str] = None) -> Dict[st
 # Utility Functions
 # =============================================================================
 
+
 def get_arxiv_paper_metadata(paper_id: str) -> Optional[Dict[str, Any]]:
     """
     Fetch metadata for a specific arXiv paper.
@@ -805,12 +846,12 @@ def get_arxiv_paper_metadata(paper_id: str) -> Optional[Dict[str, Any]]:
 def _fetch_crossref_metadata(doi: str) -> Optional[Dict[str, Any]]:
     """
     Fetch publication metadata from CrossRef via DOI content negotiation.
-    
+
     Matches the official translator's DOI lookup behavior.
-    
+
     Args:
         doi: DOI to lookup
-    
+
     Returns:
         Dict with publication metadata or None if lookup failed
     """
@@ -820,12 +861,12 @@ def _fetch_crossref_metadata(doi: str) -> Optional[Dict[str, Any]]:
         response = httpx.get(f"https://doi.org/{doi}", headers=headers, timeout=10.0)
         if response.status_code != 200:
             return None
-        
+
         cr_data = response.json()
-        
+
         # Map CrossRef fields to Zotero fields
         result = {}
-        
+
         # Item type mapping
         type_map = {
             "journal-article": "journalArticle",
@@ -836,7 +877,7 @@ def _fetch_crossref_metadata(doi: str) -> Optional[Dict[str, Any]]:
             "thesis": "thesis",
         }
         result["itemType"] = type_map.get(cr_data.get("type"), "journalArticle")
-        
+
         # Basic fields
         if "title" in cr_data and cr_data["title"]:
             result["title"] = cr_data["title"][0]
@@ -851,8 +892,10 @@ def _fetch_crossref_metadata(doi: str) -> Optional[Dict[str, Any]]:
         if "page" in cr_data:
             result["pages"] = cr_data["page"]
         if "ISSN" in cr_data and cr_data["ISSN"]:
-            result["ISSN"] = cr_data["ISSN"][0] if isinstance(cr_data["ISSN"], list) else cr_data["ISSN"]
-        
+            result["ISSN"] = (
+                cr_data["ISSN"][0] if isinstance(cr_data["ISSN"], list) else cr_data["ISSN"]
+            )
+
         # Date handling
         if "published" in cr_data and "date-parts" in cr_data["published"]:
             date_parts = cr_data["published"]["date-parts"][0]
@@ -862,47 +905,51 @@ def _fetch_crossref_metadata(doi: str) -> Optional[Dict[str, Any]]:
                     result["date"] += f"-{date_parts[1]:02d}"
                     if len(date_parts) >= 3:
                         result["date"] += f"-{date_parts[2]:02d}"
-        
+
         # Authors
         if "author" in cr_data:
             creators = []
             for author in cr_data["author"]:
-                creators.append({
-                    "creatorType": "author",
-                    "firstName": author.get("given", ""),
-                    "lastName": author.get("family", ""),
-                })
+                creators.append(
+                    {
+                        "creatorType": "author",
+                        "firstName": author.get("given", ""),
+                        "lastName": author.get("family", ""),
+                    }
+                )
             result["creators"] = creators
-        
+
         return result
     except Exception:
         return None
 
 
-def import_arxiv_paper(zot, paper_id: str, collection_key: str = None, attach_pdf: bool = True) -> Optional[Dict[str, Any]]:
+def import_arxiv_paper(
+    zot, paper_id: str, collection_key: str = None, attach_pdf: bool = True
+) -> Optional[Dict[str, Any]]:
     """
     Import an arXiv paper into Zotero library via the Connector API.
-    
+
     Uses the exact same endpoints as the Zotero Connector browser extension:
     - POST http://localhost:23119/connector/saveItems (for item metadata)
     - POST http://localhost:23119/connector/saveStandaloneAttachment (for PDF)
-    
+
     Note: PDFs are saved as standalone attachments. To link to parent item,
     manually set the parent in Zotero or use the Web API instead.
-    
+
     Args:
         zot: Zotero client (local API)
         paper_id: arXiv ID (e.g., "2301.12345")
         collection_key: Optional collection key
         attach_pdf: Whether to download and attach PDF (default: True)
-    
+
     Returns:
         Dict with success status and item info
     """
     metadata = get_arxiv_paper_metadata(paper_id)
     if not metadata:
         return {"success": False, "error": f"Could not fetch metadata for arXiv:{paper_id}"}
-    
+
     # Build item
     pdf_url = metadata["url"].replace("/abs/", "/pdf/") + ".pdf"
     item = {
@@ -916,66 +963,75 @@ def import_arxiv_paper(zot, paper_id: str, collection_key: str = None, attach_pd
         "publisher": "arXiv",
         "extra": f"arXiv: {paper_id}",
     }
-    
+
     # Format categories as tags
     formatted_tags = []
     for cat in metadata["categories"]:
         if "." in cat and cat.split(".")[0] in ARXIV_CATEGORIES:
             main_cat = cat.split(".")[0]
-            formatted_tags.append(f"{ARXIV_CATEGORIES[main_cat]} - {ARXIV_CATEGORIES.get(cat, cat)}")
+            formatted_tags.append(
+                f"{ARXIV_CATEGORIES[main_cat]} - {ARXIV_CATEGORIES.get(cat, cat)}"
+            )
         elif cat in ARXIV_CATEGORIES:
             formatted_tags.append(ARXIV_CATEGORIES[cat])
         else:
             formatted_tags.append(cat)
     item["tags"] = [{"tag": tag} for tag in formatted_tags]
-    
+
     # Parse authors
     creators = []
     for author in metadata["authors"]:
         if "," in author:
             parts = author.split(",", 1)
-            creators.append({
-                "creatorType": "author",
-                "firstName": parts[1].strip(),
-                "lastName": parts[0].strip(),
-            })
+            creators.append(
+                {
+                    "creatorType": "author",
+                    "firstName": parts[1].strip(),
+                    "lastName": parts[0].strip(),
+                }
+            )
         else:
             parts = author.rsplit(" ", 1)
             if len(parts) == 2:
-                creators.append({
-                    "creatorType": "author",
-                    "firstName": parts[0],
-                    "lastName": parts[1],
-                })
+                creators.append(
+                    {
+                        "creatorType": "author",
+                        "firstName": parts[0],
+                        "lastName": parts[1],
+                    }
+                )
             else:
-                creators.append({
-                    "creatorType": "author",
-                    "firstName": "",
-                    "lastName": author,
-                })
+                creators.append(
+                    {
+                        "creatorType": "author",
+                        "firstName": "",
+                        "lastName": author,
+                    }
+                )
     item["creators"] = creators
-    
+
     try:
         import secrets
         import time
-        
+
         # Step 1: Save item metadata
         response = httpx.post(
             "http://localhost:23119/connector/saveItems",
             json={"items": [item]},
             headers={"Content-Type": "application/json"},
-            timeout=10.0
+            timeout=10.0,
         )
-        
+
         if response.status_code != 201:
             return {"success": False, "error": f"Failed to save item: {response.status_code}"}
-        
+
         # Get the created item key
         time.sleep(0.5)  # Give Zotero time to process
         from zotero_librarian import search_by_title
+
         results = search_by_title(zot, metadata["title"][:50])
         item_key = results[0]["key"] if results else None
-        
+
         result = {
             "success": True,
             "item": item,
@@ -983,20 +1039,22 @@ def import_arxiv_paper(zot, paper_id: str, collection_key: str = None, attach_pd
             "pdf_attached": False,
             "message": f"Imported arXiv:{paper_id}",
         }
-        
+
         # Step 2: Download and attach PDF if requested
         if attach_pdf and item_key:
             sessionID = secrets.token_hex(8)
             pdf_response = httpx.get(pdf_url, timeout=60.0)
-            
+
             if pdf_response.status_code == 200:
-                metadata_json = json.dumps({
-                    "url": pdf_url,
-                    "contentType": "application/pdf",
-                    "title": "Fulltext PDF",
-                    "parentItemID": item_key,
-                })
-                
+                metadata_json = json.dumps(
+                    {
+                        "url": pdf_url,
+                        "contentType": "application/pdf",
+                        "title": "Fulltext PDF",
+                        "parentItemID": item_key,
+                    }
+                )
+
                 attach_response = httpx.post(
                     "http://localhost:23119/connector/saveStandaloneAttachment",
                     content=pdf_response.content,
@@ -1005,15 +1063,15 @@ def import_arxiv_paper(zot, paper_id: str, collection_key: str = None, attach_pd
                         "X-Metadata": metadata_json,
                     },
                     params={"sessionID": sessionID},
-                    timeout=60.0
+                    timeout=60.0,
                 )
-                
+
                 if attach_response.status_code == 201:
                     result["pdf_attached"] = True
                     result["message"] = f"Imported arXiv:{paper_id} with PDF"
-        
+
         return result
-        
+
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -1021,18 +1079,18 @@ def import_arxiv_paper(zot, paper_id: str, collection_key: str = None, attach_pd
 def import_arxiv_papers(zot, paper_ids: List[str], collection_key: str = None) -> Dict[str, Any]:
     """
     Import multiple arXiv papers into Zotero library.
-    
+
     Args:
         zot: Zotero client
         paper_ids: List of arXiv IDs
         collection_key: Optional collection key to add all items to
-    
+
     Returns:
         Dict with results:
         - success: List of successfully imported paper IDs
         - failed: List of failed paper IDs with error messages
         - keys: Dict mapping paper_id → Zotero item key
-    
+
     Example:
         >>> result = import_arxiv_papers(zot, ["2301.12345", "2302.67890"])
         >>> print(f"Imported {len(result['success'])} papers")
@@ -1042,7 +1100,7 @@ def import_arxiv_papers(zot, paper_ids: List[str], collection_key: str = None) -
         "failed": [],
         "keys": {},
     }
-    
+
     for paper_id in paper_ids:
         result = import_arxiv_paper(zot, paper_id, collection_key)
         if result["success"]:
@@ -1050,7 +1108,7 @@ def import_arxiv_papers(zot, paper_ids: List[str], collection_key: str = None) -
             results["keys"][paper_id] = result["key"]
         else:
             results["failed"].append({"paper_id": paper_id, "error": result["error"]})
-    
+
     return results
 
 
@@ -1090,5 +1148,5 @@ def import_papers_from_json(filepath: str) -> List[Dict[str, Any]]:
         >>> for paper in papers:
         ...     download_arxiv_paper(paper["id"])
     """
-    with open(filepath, "r", encoding="utf-8") as f:
+    with open(filepath, encoding="utf-8") as f:
         return json.load(f)

@@ -2,18 +2,20 @@
 Query functions for Zotero library items, search, and filtering.
 """
 
-from typing import Any, Generator
+from collections.abc import Generator
+from typing import Any
+
 from pyzotero import zotero
 
-from .client import get_zotero, _all_items, _get_library_with_children
+from .client import _all_items, _get_library_with_children
 
 
-def all_items(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def all_items(zot: zotero.Zotero) -> Generator[dict]:
     """Get all items in library."""
     yield from _all_items(zot)
 
 
-def all_items_by_type(zot: zotero.Zotero, item_type: str) -> Generator[dict, None, None]:
+def all_items_by_type(zot: zotero.Zotero, item_type: str) -> Generator[dict]:
     """Get all items of a specific type."""
     yield from _all_items(zot, itemType=item_type)
 
@@ -30,17 +32,13 @@ def get_children(zot: zotero.Zotero, item_key: str) -> list[dict]:
 
 def get_attachments(zot: zotero.Zotero, item_key: str) -> list[dict]:
     """Get all attachments for an item."""
-    item = zot.item(item_key)
     children = zot.children(item_key)
     return [c for c in children if c["data"]["itemType"] == "attachment"]
 
 
 def _get_notes(item: dict) -> list[dict]:
     """Get notes for an item from cached _children."""
-    return [
-        c for c in item.get('_children', [])
-        if c['data']['itemType'] == 'note'
-    ]
+    return [c for c in item.get("_children", []) if c["data"]["itemType"] == "note"]
 
 
 def get_notes(zot: zotero.Zotero, item_key: str) -> list[dict]:
@@ -68,17 +66,20 @@ def get_collections(zot: zotero.Zotero) -> list[dict]:
     result = []
     for coll in collections:
         items = zot.collection_items(coll["key"])
-        result.append({
-            "key": coll["key"],
-            "name": coll["data"]["name"],
-            "item_count": len(items),
-        })
+        result.append(
+            {
+                "key": coll["key"],
+                "name": coll["data"]["name"],
+                "item_count": len(items),
+            }
+        )
     return result
 
 
 def all_tags(zot: zotero.Zotero) -> dict[str, int]:
     """Get all tags with frequency counts."""
     from collections import Counter
+
     tags = []
     for item in _all_items(zot):
         for tag in item["data"].get("tags", []):
@@ -94,9 +95,9 @@ def items_without_pdf(zot: zotero.Zotero) -> list[dict]:
     result = []
     for item in items:
         has_pdf = any(
-            c['data'].get('contentType') == 'application/pdf'
-            for c in item.get('_children', [])
-            if c['data']['itemType'] == 'attachment'
+            c["data"].get("contentType") == "application/pdf"
+            for c in item.get("_children", [])
+            if c["data"]["itemType"] == "attachment"
         )
         if not has_pdf:
             result.append(item)
@@ -107,49 +108,48 @@ def items_without_attachments(zot: zotero.Zotero) -> list[dict]:
     """Find all items without any attachments."""
     items = _get_library_with_children(zot)
     return [
-        item for item in items
-        if not any(c['data']['itemType'] == 'attachment' for c in item.get('_children', []))
+        item
+        for item in items
+        if not any(c["data"]["itemType"] == "attachment" for c in item.get("_children", []))
     ]
 
 
-def items_without_tags(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_without_tags(zot: zotero.Zotero) -> Generator[dict]:
     """Find all items without tags."""
     for item in _all_items(zot):
         if not item["data"].get("tags"):
             yield item
 
 
-def items_not_in_collection(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_not_in_collection(zot: zotero.Zotero) -> Generator[dict]:
     """Find all items not filed in any collection."""
     for item in _all_items(zot):
         if not item["data"].get("collections"):
             yield item
 
 
-def items_without_field(zot: zotero.Zotero, field: str) -> Generator[dict, None, None]:
+def items_without_field(zot: zotero.Zotero, field: str) -> Generator[dict]:
     """Find all items where a field is missing or empty."""
     for item in _all_items(zot):
         if not item["data"].get(field) or item["data"].get(field) == "":
             yield item
 
 
-def items_without_abstract(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_without_abstract(zot: zotero.Zotero) -> Generator[dict]:
     """Find all items without an abstract."""
     yield from items_without_field(zot, "abstractNote")
 
 
 def items_missing_required_fields(
-    zot: zotero.Zotero,
-    item_type: str,
-    fields: list[str]
-) -> Generator[dict, None, None]:
+    zot: zotero.Zotero, item_type: str, fields: list[str]
+) -> Generator[dict]:
     """Find items of a type missing required fields."""
     for item in _all_items(zot, itemType=item_type):
         if any(not item["data"].get(f) for f in fields):
             yield item
 
 
-def items_without_cites(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_without_cites(zot: zotero.Zotero) -> Generator[dict]:
     """Find all items without 'cites' relations."""
     for item in _all_items(zot):
         cites = get_citations(zot, item["key"])
@@ -157,7 +157,7 @@ def items_without_cites(zot: zotero.Zotero) -> Generator[dict, None, None]:
             yield item
 
 
-def items_without_cited_by(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def items_without_cited_by(zot: zotero.Zotero) -> Generator[dict]:
     """Find all items without 'citedBy' relations."""
     for item in _all_items(zot):
         cites = get_citations(zot, item["key"])
@@ -165,7 +165,7 @@ def items_without_cited_by(zot: zotero.Zotero) -> Generator[dict, None, None]:
             yield item
 
 
-def preprints_without_doi(zot: zotero.Zotero) -> Generator[dict, None, None]:
+def preprints_without_doi(zot: zotero.Zotero) -> Generator[dict]:
     """Find all preprints without a DOI (may be unpublished)."""
     for item in _all_items(zot, itemType="preprint"):
         if not item["data"].get("DOI"):
@@ -191,6 +191,7 @@ def single_item_collections(zot: zotero.Zotero) -> list[dict]:
 # =============================================================================
 # Search/Query Tools
 # =============================================================================
+
 
 def search_by_title(zot: zotero.Zotero, query: str) -> list[dict]:
     """Search items by title substring (case-insensitive).
@@ -251,7 +252,7 @@ def search_by_abstract(zot: zotero.Zotero, query: str) -> list[dict]:
     return results
 
 
-def search_fulltext(zot: zotero.Zotero, query: str, fields: list[str] = None) -> Generator[dict, None, None]:
+def search_fulltext(zot: zotero.Zotero, query: str, fields: list[str] = None) -> Generator[dict]:
     """Search items by full-text across multiple fields.
 
     Uses Zotero API's qmode=everything to search attachment content.
@@ -271,7 +272,7 @@ def search_fulltext(zot: zotero.Zotero, query: str, fields: list[str] = None) ->
     """
     if fields is None:
         # Use API's native full-text search
-        yield from _all_items(zot, q=query, qmode='everything')
+        yield from _all_items(zot, q=query, qmode="everything")
     else:
         # Search specific fields manually
         query_lower = query.lower()
@@ -547,6 +548,7 @@ def get_trash_items(zot: zotero.Zotero) -> list[dict]:
 def _strip_html(html: str) -> str:
     """Remove HTML tags from a string, preserving text content."""
     import re
+
     # Replace block-level tags with newlines for readability
     html = re.sub(r"</?(p|div|br|h[1-6]|li|tr)[^>]*>", "\n", html, flags=re.IGNORECASE)
     # Remove all remaining tags
@@ -559,6 +561,7 @@ def _strip_html(html: str) -> str:
 def _extract_citation_key(extra: str) -> str | None:
     """Extract BibTeX citation key from the Extra field (pattern: 'Citation Key: <key>')."""
     import re
+
     match = re.search(r"(?mi)^Citation Key:\s*(\S+)", extra)
     return match.group(1) if match else None
 

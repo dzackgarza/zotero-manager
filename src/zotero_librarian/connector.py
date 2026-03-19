@@ -8,7 +8,6 @@ from typing import Any
 import httpx
 from pyzotero import zotero
 
-
 CONNECTOR_BASE_URL = "http://127.0.0.1:23119"
 CONNECTOR_TIMEOUT = 30.0
 CONNECTOR_POLL_ATTEMPTS = 20
@@ -140,7 +139,9 @@ def get_local_plugin_info(*, operation: str = "local_plugin_info") -> dict[str, 
         raise ConnectorWriteError(
             operation=operation,
             stage="plugin_version_probe",
-            message="The local Zotero add-on version probe did not include a usable version string.",
+            message=(
+                "The local Zotero add-on version probe did not include a usable version string."
+            ),
             details={"endpoint": PLUGIN_VERSION_PATH, "response": response_data},
         )
     return response_data
@@ -348,7 +349,11 @@ def _poll_created_item_key(
         operation=operation,
         stage="locate_saved_item",
         message="Connector save succeeded but the new local Zotero item could not be located",
-        details={"title": item.get("title", ""), "doi": item.get("DOI", ""), "isbn": item.get("ISBN", "")},
+        details={
+            "title": item.get("title", ""),
+            "doi": item.get("DOI", ""),
+            "isbn": item.get("ISBN", ""),
+        },
     )
 
 
@@ -413,7 +418,11 @@ def save_item(
     item_key = _poll_created_item_key(zot, item, before_keys, operation=operation)
 
     if collection_key or tags or note is not None:
-        target = resolve_target_id(zot, collection_key) if collection_key else current_library_target_id()
+        target = (
+            resolve_target_id(zot, collection_key)
+            if collection_key
+            else current_library_target_id()
+        )
         _update_session(
             session_id=session_id,
             target=target,

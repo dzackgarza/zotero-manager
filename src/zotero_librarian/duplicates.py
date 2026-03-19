@@ -69,6 +69,7 @@ def find_duplicates_by_field(zot: zotero.Zotero, field: str) -> dict[str, list[d
     Returns: {field_value: [items...]}
     """
     from collections import defaultdict
+
     by_value: dict[str, list[dict]] = defaultdict(list)
     for item in _all_items(zot):
         value = item["data"].get(field, "")
@@ -93,6 +94,7 @@ def creator_name_variations(zot: zotero.Zotero) -> dict[str, list[str]]:
     Returns: {last_name: ["John Smith", "Smith, John", ...]}
     """
     from collections import defaultdict
+
     names: dict[str, list[str]] = defaultdict(list)
     for item in _all_items(zot):
         for creator in item["data"].get("creators", []):
@@ -108,8 +110,9 @@ def journal_name_variations(zot: zotero.Zotero) -> dict[str, list[str]]:
 
     Returns: {normalized_name: ["Nature", "Nature (London)", ...]}
     """
-    from collections import defaultdict
     import re
+    from collections import defaultdict
+
     journals: dict[str, list[str]] = defaultdict(list)
     for item in _all_items(zot, itemType="journalArticle"):
         journal = item["data"].get("publicationTitle", "")
@@ -125,12 +128,12 @@ def similar_tags(zot: zotero.Zotero, threshold: float = 0.8) -> dict[str, list[s
     Returns: {tag: [similar_tags...]}
     """
     from difflib import SequenceMatcher
+
     tags = list(all_tags(zot).keys())
     result = {}
     for tag in tags:
         similar = [
-            t for t in tags
-            if t != tag and SequenceMatcher(None, t, tag).ratio() >= threshold
+            t for t in tags if t != tag and SequenceMatcher(None, t, tag).ratio() >= threshold
         ]
         if similar:
             result[tag] = similar

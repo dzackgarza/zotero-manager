@@ -1,6 +1,6 @@
-from __future__ import annotations
-
 """Note management functions for Zotero library items."""
+
+from __future__ import annotations
 
 import re
 from typing import Any

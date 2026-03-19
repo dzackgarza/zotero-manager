@@ -1,14 +1,15 @@
-from __future__ import annotations
-
 """
 Item inspection and write operations for Zotero library items.
 """
 
+from __future__ import annotations
+
 from typing import Any
+
 from pyzotero import zotero
 
 from .connector import error_result, local_write, result_from_exception
-from .query import get_item, get_attachments
+from .query import get_attachments, get_item
 
 
 def _noop_result(operation: str, item_key: str) -> dict[str, Any]:
@@ -28,7 +29,11 @@ def _merge_details(result: dict[str, Any], **details: Any) -> dict[str, Any]:
     return merged
 
 
-def _normalized_tags(tags: list[str], *, operation: str) -> tuple[list[str] | None, dict[str, Any] | None]:
+def _normalized_tags(
+    tags: list[str],
+    *,
+    operation: str,
+) -> tuple[list[str] | None, dict[str, Any] | None]:
     normalized: list[str] = []
     seen: set[str] = set()
     for tag in tags:
@@ -62,9 +67,7 @@ def attachment_info(zot: zotero.Zotero, item_key: str) -> list[dict]:
 
 
 def check_item_completeness(
-    zot: zotero.Zotero,
-    item_key: str,
-    required_fields: list[str]
+    zot: zotero.Zotero, item_key: str, required_fields: list[str]
 ) -> dict[str, Any]:
     """Check if an item has all required fields."""
     item = get_item(zot, item_key)
@@ -231,7 +234,10 @@ def add_item_to_collection(zot: zotero.Zotero, item_key: str, collection_key: st
     return _merge_details(
         local_write(
             "set_item_collections",
-            payload={"item_key": item_key, "collection_keys": existing_collections + [collection_key]},
+            payload={
+                "item_key": item_key,
+                "collection_keys": existing_collections + [collection_key],
+            },
             operation="add_item_to_collection",
         ),
         item_key=item_key,
@@ -335,7 +341,9 @@ def attach_url(zot: zotero.Zotero, parent_item_key: str, url: str, title: str = 
     )
 
 
-def attach_note(zot: zotero.Zotero, parent_item_key: str, note_text: str, title: str = None) -> dict:
+def attach_note(
+    zot: zotero.Zotero, parent_item_key: str, note_text: str, title: str = None
+) -> dict:
     """Add a note to an item.
 
     Args:
@@ -367,7 +375,9 @@ def attach_note(zot: zotero.Zotero, parent_item_key: str, note_text: str, title:
     )
 
 
-def add_citation_relation(zot: zotero.Zotero, item_key: str, relation_type: str, target_uri: str) -> dict:
+def add_citation_relation(
+    zot: zotero.Zotero, item_key: str, relation_type: str, target_uri: str
+) -> dict:
     """Add a citation relation (cites or citedBy).
 
     Args:
@@ -514,7 +524,9 @@ def convert_item_type(zot: zotero.Zotero, item_key: str, new_type: str) -> dict:
                         # Append to extra field
                         existing_extra = new_data.get("extra", "")
                         if existing_extra:
-                            new_data["extra"] = f"{existing_extra}\n{old_field}: {old_data[old_field]}"
+                            new_data["extra"] = (
+                                f"{existing_extra}\n{old_field}: {old_data[old_field]}"
+                            )
                         else:
                             new_data["extra"] = f"{old_field}: {old_data[old_field]}"
                     else:
@@ -633,7 +645,8 @@ def merge_items(zot: zotero.Zotero, source_key: str, target_key: str) -> dict:
         target_key: Key of the target item (will receive all data)
 
     Returns:
-        Dict with "success" (bool), "transferred" (dict with counts), and either "message" (str) or "error" (str)
+        Dict with "success" (bool), "transferred" (dict with counts),
+        and either "message" (str) or "error" (str)
     """
     try:
         get_item(zot, source_key)

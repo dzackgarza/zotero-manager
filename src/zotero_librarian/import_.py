@@ -7,7 +7,14 @@ from typing import Any
 import httpx
 from pyzotero import zotero
 
-from .connector import ConnectorWriteError, error_result, import_text, local_write, result_from_exception, save_item
+from .connector import (
+    ConnectorWriteError,
+    error_result,
+    import_text,
+    local_write,
+    result_from_exception,
+    save_item,
+)
 
 
 def _import_success(
@@ -303,6 +310,7 @@ def import_by_isbn(
             date_str = data["publish_date"]
             # Try to extract year
             import re
+
             year_match = re.search(r"\b(\d{4})\b", date_str)
             if year_match:
                 item["date"] = year_match.group(1)
@@ -435,7 +443,9 @@ def import_by_pmid(
             tags=_normalize_tags(tags),
             operation="import_by_pmid",
         )
-        return _import_success("import_by_pmid", result["item_key"], details={"pmid": pmid, "doi": doi})
+        return _import_success(
+            "import_by_pmid", result["item_key"], details={"pmid": pmid, "doi": doi}
+        )
     except httpx.HTTPError as exc:
         return error_result(
             "import_by_pmid",
@@ -466,7 +476,6 @@ def import_by_arxiv(
     Returns:
         The key of the created item, or None if the API request failed
     """
-    import re
 
     # Clean arXiv ID (remove prefix like arXiv:)
     clean_id = arxiv_id.replace("arXiv:", "").strip()
@@ -570,7 +579,9 @@ def import_by_arxiv(
             tags=_normalize_tags(tags),
             operation="import_by_arxiv",
         )
-        return _import_success("import_by_arxiv", result["item_key"], details={"arxiv_id": clean_id})
+        return _import_success(
+            "import_by_arxiv", result["item_key"], details={"arxiv_id": clean_id}
+        )
     except httpx.HTTPError as exc:
         return error_result(
             "import_by_arxiv",

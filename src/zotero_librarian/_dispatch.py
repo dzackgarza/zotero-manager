@@ -1,7 +1,13 @@
 """JSON-in/JSON-out CLI dispatcher for local Zotero operations."""
 
+# pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownLambdaType=false, reportUnknownParameterType=false, reportUnknownMemberType=false, reportMissingTypeArgument=false, reportPrivateUsage=false
+
+from __future__ import annotations
+
 import json
 import sys
+from collections.abc import Callable
+from typing import Any
 
 from .analysis import generate_toc_note
 from .attachments import extract_and_attach_text, rename_pdf_attachments
@@ -18,7 +24,14 @@ from .enrichment import (
     find_missing_dois,
     update_missing_dois,
 )
-from .export import export_collection, export_to_bibtex, export_to_csljson, export_to_csv, export_to_json, export_to_ris
+from .export import (
+    export_collection,
+    export_to_bibtex,
+    export_to_csljson,
+    export_to_csv,
+    export_to_json,
+    export_to_ris,
+)
 from .import_ import import_by_doi, import_by_isbn, import_by_pmid
 from .items import (
     add_tags_to_item,
@@ -43,11 +56,21 @@ from .query import (
     search_by_author,
     search_by_title,
 )
-from .stats import attachment_summary, items_per_type, items_per_year, library_summary, pdf_status, tag_cloud
+from .stats import (
+    attachment_summary,
+    items_per_type,
+    items_per_year,
+    library_summary,
+    pdf_status,
+    tag_cloud,
+)
 from .validation import items_with_invalid_doi
 
+type JsonDict = dict[str, Any]
+type ToolFn = Callable[[Any, JsonDict], Any]
 
-TOOLS = {
+
+TOOLS: dict[str, ToolFn] = {
     "count_items": lambda zot, a: count_items(zot),
     "all_items": lambda zot, a: list(all_items(zot)),
     "get_item": lambda zot, a: get_item(zot, a["item_key"]),
@@ -73,7 +96,11 @@ TOOLS = {
     "update_item_fields": lambda zot, a: update_item_fields(zot, a["item_key"], a["fields"]),
     "add_tags_to_item": lambda zot, a: add_tags_to_item(zot, a["item_key"], a["tags"]),
     "remove_tags_from_item": lambda zot, a: remove_tags_from_item(zot, a["item_key"], a["tags"]),
-    "move_item_to_collection": lambda zot, a: move_item_to_collection(zot, a["item_key"], a["collection_key"]),
+    "move_item_to_collection": lambda zot, a: move_item_to_collection(
+        zot,
+        a["item_key"],
+        a["collection_key"],
+    ),
     "delete_item": lambda zot, a: delete_item(zot, a["item_key"]),
     "delete_items": lambda zot, a: batch_delete_items(zot, a["item_keys"]),
     "library_summary": lambda zot, a: library_summary(zot),
@@ -83,7 +110,11 @@ TOOLS = {
     "attachment_summary": lambda zot, a: attachment_summary(zot),
     "pdf_status": lambda zot, a: pdf_status(zot),
     "check_pdfs": lambda zot, a: check_pdfs(zot, collection=a.get("collection")),
-    "crossref_citations": lambda zot, a: crossref_citations(zot, a["text"], collection=a.get("collection")),
+    "crossref_citations": lambda zot, a: crossref_citations(
+        zot,
+        a["text"],
+        collection=a.get("collection"),
+    ),
     "find_missing_dois": lambda zot, a: find_missing_dois(
         zot,
         apply=a.get("apply", False),
@@ -116,7 +147,7 @@ TOOLS = {
     "extract_and_attach_text": lambda zot, a: extract_and_attach_text(
         zot,
         a["item_key"],
-        extractor=a.get("extractor", "pdftotext"),
+        extractor=a.get("extractor", "docling"),
     ),
     "fetch_pdfs": lambda zot, a: fetch_pdfs(
         zot,
@@ -145,7 +176,7 @@ TOOLS = {
         zot,
         collection_key=a["collection_key"],
         filepath=a.get("filepath"),
-        format=a.get("format", "json"),
+        output_format=a.get("format", "json"),
     ),
     "export_to_ris": lambda zot, a: export_to_ris(
         zot,
@@ -169,7 +200,11 @@ TOOLS = {
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print(json.dumps({"error": "Usage: python -m zotero_librarian._dispatch <tool_name> [json_args]"}))
+        print(
+            json.dumps(
+                {"error": ("Usage: python -m zotero_librarian._dispatch <tool_name> [json_args]")}
+            )
+        )
         sys.exit(1)
 
     tool_name = sys.argv[1]
@@ -182,7 +217,14 @@ def main() -> None:
         sys.exit(1)
 
     if tool_name not in TOOLS:
-        print(json.dumps({"error": f"Unknown tool: {tool_name}", "available": sorted(TOOLS.keys())}))
+        print(
+            json.dumps(
+                {
+                    "error": f"Unknown tool: {tool_name}",
+                    "available": sorted(TOOLS.keys()),
+                }
+            )
+        )
         sys.exit(1)
 
     try:

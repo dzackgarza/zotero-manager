@@ -1,6 +1,6 @@
-from __future__ import annotations
-
 """Collection management functions for Zotero library."""
+
+from __future__ import annotations
 
 from typing import Any
 
@@ -30,7 +30,11 @@ def _get_collection(zot: zotero.Zotero, collection_key: str) -> dict[str, Any]:
     return zot.collection(collection_key)
 
 
-def create_collection(zot: zotero.Zotero, name: str, parent_key: str = None) -> dict[str, Any]:
+def create_collection(
+    zot: zotero.Zotero,
+    name: str,
+    parent_key: str | None = None,
+) -> dict[str, Any]:
     """Create a new collection."""
     cleaned_name = name.strip()
     if not cleaned_name:
@@ -84,7 +88,9 @@ def rename_collection(zot: zotero.Zotero, collection_key: str, new_name: str) ->
     )
 
 
-def merge_collections(zot: zotero.Zotero, source_keys: list[str], target_key: str) -> dict[str, Any]:
+def merge_collections(
+    zot: zotero.Zotero, source_keys: list[str], target_key: str
+) -> dict[str, Any]:
     """Merge multiple collections into one."""
     normalized_sources = [key.strip() for key in source_keys if key and key.strip()]
     if not normalized_sources:
@@ -95,8 +101,9 @@ def merge_collections(zot: zotero.Zotero, source_keys: list[str], target_key: st
             details={"source_keys": source_keys, "target_key": target_key},
         )
     try:
-        target_collection = _get_collection(zot, target_key)
-        source_collections = [_get_collection(zot, source_key) for source_key in normalized_sources]
+        _get_collection(zot, target_key)
+        for source_key in normalized_sources:
+            _get_collection(zot, source_key)
     except Exception as exc:
         return result_from_exception("merge_collections", exc)
     return local_write(
@@ -106,7 +113,9 @@ def merge_collections(zot: zotero.Zotero, source_keys: list[str], target_key: st
     )
 
 
-def move_collection(zot: zotero.Zotero, collection_key: str, new_parent_key: str | None) -> dict[str, Any]:
+def move_collection(
+    zot: zotero.Zotero, collection_key: str, new_parent_key: str | None
+) -> dict[str, Any]:
     """Move a collection to a new parent (or make it top-level)."""
     try:
         _get_collection(zot, collection_key)

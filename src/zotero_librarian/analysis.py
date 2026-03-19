@@ -26,9 +26,7 @@ def _call_llm(text: str, model: str) -> str:
 
     Expects OPENCODE_LLM_API_BASE and OPENCODE_LLM_API_KEY env vars (or OpenAI defaults).
     """
-    api_key = os.environ.get(
-        "OPENCODE_LLM_API_KEY", os.environ.get("OPENAI_API_KEY", "")
-    )
+    api_key = os.environ.get("OPENCODE_LLM_API_KEY", os.environ.get("OPENAI_API_KEY", ""))
     api_base = os.environ.get(
         "OPENCODE_LLM_API_BASE",
         os.environ.get("OPENAI_API_BASE", "https://api.openai.com/v1"),
@@ -36,10 +34,12 @@ def _call_llm(text: str, model: str) -> str:
 
     prompt = (
         "Analyze the following text extracted from a document. "
-        "Recognize markdown headings and fenced unit blocks (definition, theorem, lemma, proof, etc.). "
+        "Recognize markdown headings and fenced unit blocks "
+        "(definition, theorem, lemma, proof, etc.). "
         "Output a nested bullet list where each unit is represented with a bold unit type, "
         "its label (if any), and a one-line summary. "
-        "Do not include any preamble or extra text. Output only the Markdown nested bullet list.\n\n"
+        "Do not include any preamble or extra text. "
+        "Output only the Markdown nested bullet list.\n\n"
         f"Text:\n{text[:100000]}"
     )
 
@@ -117,9 +117,7 @@ def generate_toc_note(
                 if _TOC_INDEX_TAG in tags:
                     existing_note_keys.append(child["key"])
     except Exception as exc:
-        return error_result(
-            operation, "check_children", str(exc), details={"item_key": item_key}
-        )
+        return error_result(operation, "check_children", str(exc), details={"item_key": item_key})
 
     if existing_note_keys and not force:
         return {
@@ -180,7 +178,10 @@ def generate_toc_note(
             "success": True,
             "operation": operation,
             "stage": "dry_run",
-            "message": f"Would generate TOC note for {item_key} using model {model} (text length: {len(text)})",
+            "message": (
+                f"Would generate TOC note for {item_key} using model {model} "
+                f"(text length: {len(text)})"
+            ),
             "text_preview": text[:500],
         }
 

@@ -1,6 +1,6 @@
-from __future__ import annotations
-
 """Sync status and conflict resolution helpers for Zotero library."""
+
+from __future__ import annotations
 
 from typing import Any
 
@@ -77,7 +77,9 @@ def check_conflicts(zot: zotero.Zotero) -> list[dict[str, Any]]:
     return conflicts
 
 
-def resolve_conflict(zot: zotero.Zotero, item_key: str, keep_version: str = "local") -> dict[str, Any]:
+def resolve_conflict(
+    zot: zotero.Zotero, item_key: str, keep_version: str = "local"
+) -> dict[str, Any]:
     """Resolve a sync conflict for an item."""
     if keep_version not in {"local", "remote"}:
         return error_result(

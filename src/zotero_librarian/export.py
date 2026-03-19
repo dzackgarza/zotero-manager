@@ -71,7 +71,11 @@ def _paged_formatted_export(
     return "\n".join(chunks)
 
 
-def export_to_json(zot: zotero.Zotero, items: list[dict] = None, filepath: str = None) -> str | None:
+def export_to_json(
+    zot: zotero.Zotero,
+    items: list[dict] | None = None,
+    filepath: str | None = None,
+) -> str | None:
     """Export library items to JSON file.
 
     Exports complete item data including all fields, relations, and metadata.
@@ -111,6 +115,7 @@ def export_to_json(zot: zotero.Zotero, items: list[dict] = None, filepath: str =
         export_data.append(item_export)
 
     import json
+
     json_str = json.dumps(export_data, indent=2, ensure_ascii=False)
 
     if filepath:
@@ -122,9 +127,9 @@ def export_to_json(zot: zotero.Zotero, items: list[dict] = None, filepath: str =
 
 def export_to_csv(
     zot: zotero.Zotero,
-    items: list[dict] = None,
-    filepath: str = None,
-    fields: list[str] = None
+    items: list[dict] | None = None,
+    filepath: str | None = None,
+    fields: list[str] | None = None,
 ) -> str | None:
     """Export library items to CSV format.
 
@@ -204,7 +209,11 @@ def export_to_csv(
     return csv_str
 
 
-def export_to_bibtex(zot: zotero.Zotero, items: list[dict] = None, filepath: str = None) -> str | None:
+def export_to_bibtex(
+    zot: zotero.Zotero,
+    items: list[dict] | None = None,
+    filepath: str | None = None,
+) -> str | None:
     """Export library items to BibTeX format.
 
     Converts Zotero items to BibTeX entries. Supports common item types
@@ -383,6 +392,7 @@ def export_to_bibtex(zot: zotero.Zotero, items: list[dict] = None, filepath: str
             if note_text:
                 # Strip HTML tags for plain text
                 import re
+
                 note_text = re.sub(r"<[^>]+>", "", note_text)
                 note_text = note_text.replace("{", "\\{").replace("}", "\\}")
                 fields.append(f"  annote = {{{note_text}}}")
@@ -407,8 +417,8 @@ def export_to_bibtex(zot: zotero.Zotero, items: list[dict] = None, filepath: str
 def export_collection(
     zot: zotero.Zotero,
     collection_key: str,
-    filepath: str = None,
-    format: str = "json"
+    filepath: str | None = None,
+    output_format: str = "json",
 ) -> str | None:
     """Export a specific collection to file.
 
@@ -419,28 +429,31 @@ def export_collection(
         zot: Zotero client
         collection_key: Key of the collection to export
         filepath: Optional file path to write output. If None, returns string
-        format: Export format: "json", "csv", or "bibtex". Default is "json"
+        output_format: Export format: "json", "csv", or "bibtex". Default is "json"
 
     Returns:
         Formatted string if filepath is None, otherwise None (writes to file)
 
     Raises:
-        ValueError: If format is not one of "json", "csv", or "bibtex"
+        ValueError: If output_format is not one of "json", "csv", or "bibtex"
     """
     # Get collection items
     items = list(_all_items(zot, collection=collection_key))
 
-    if format.lower() == "json":
+    if output_format.lower() == "json":
         return export_to_json(zot, items=items, filepath=filepath)
-    elif format.lower() == "csv":
+    if output_format.lower() == "csv":
         return export_to_csv(zot, items=items, filepath=filepath)
-    elif format.lower() == "bibtex":
+    if output_format.lower() == "bibtex":
         return export_to_bibtex(zot, items=items, filepath=filepath)
-    else:
-        raise ValueError(f"Unknown format: {format}. Supported: json, csv, bibtex")
+    raise ValueError(f"Unknown format: {output_format}. Supported: json, csv, bibtex")
 
 
-def export_to_ris(zot: zotero.Zotero, collection_key: str = None, filepath: str = None) -> str | None:
+def export_to_ris(
+    zot: zotero.Zotero,
+    collection_key: str | None = None,
+    filepath: str | None = None,
+) -> str | None:
     """Export library items to RIS using the local Zotero API formatter."""
     ris_str = _paged_formatted_export(zot, "ris", collection_key=collection_key)
     if filepath:
@@ -452,8 +465,8 @@ def export_to_ris(zot: zotero.Zotero, collection_key: str = None, filepath: str 
 
 def export_to_csljson(
     zot: zotero.Zotero,
-    collection_key: str = None,
-    filepath: str = None,
+    collection_key: str | None = None,
+    filepath: str | None = None,
 ) -> str | None:
     """Export library items to CSL-JSON using the local Zotero API formatter."""
     csljson_str = _paged_formatted_export(zot, "csljson", collection_key=collection_key)

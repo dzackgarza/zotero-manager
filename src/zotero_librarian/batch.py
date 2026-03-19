@@ -1,22 +1,27 @@
-from __future__ import annotations
-
 """
 Batch operations for applying changes to multiple Zotero library items.
 """
 
+from __future__ import annotations
+
 from typing import Any
+
 from pyzotero import zotero
 
 from .items import (
-    update_item_fields,
     add_tags_to_item,
-    remove_tags_from_item,
-    move_item_to_collection,
     delete_item,
+    move_item_to_collection,
+    remove_tags_from_item,
+    update_item_fields,
 )
 
 
-def _record_batch_result(result: dict[str, list[str]], item_key: str, operation_result: dict[str, Any]) -> None:
+def _record_batch_result(
+    result: dict[str, list[str]],
+    item_key: str,
+    operation_result: dict[str, Any],
+) -> None:
     if operation_result.get("success", False):
         result["success"].append(item_key)
         return
@@ -26,7 +31,7 @@ def _record_batch_result(result: dict[str, list[str]], item_key: str, operation_
 def batch_update_items(
     zot: zotero.Zotero,
     item_keys: list[str],
-    fields: dict[str, Any]
+    fields: dict[str, Any],
 ) -> dict[str, list[str]]:
     """Update fields on multiple items.
 
@@ -48,9 +53,7 @@ def batch_update_items(
 
 
 def batch_add_tags(
-    zot: zotero.Zotero,
-    item_keys: list[str],
-    tags: list[str]
+    zot: zotero.Zotero, item_keys: list[str], tags: list[str]
 ) -> dict[str, list[str]]:
     """Add tags to multiple items.
 
@@ -72,9 +75,7 @@ def batch_add_tags(
 
 
 def batch_remove_tags(
-    zot: zotero.Zotero,
-    item_keys: list[str],
-    tags: list[str]
+    zot: zotero.Zotero, item_keys: list[str], tags: list[str]
 ) -> dict[str, list[str]]:
     """Remove tags from multiple items.
 
@@ -96,9 +97,7 @@ def batch_remove_tags(
 
 
 def batch_move_to_collection(
-    zot: zotero.Zotero,
-    item_keys: list[str],
-    collection_key: str
+    zot: zotero.Zotero, item_keys: list[str], collection_key: str
 ) -> dict[str, list[str]]:
     """Move multiple items to a collection.
 
@@ -113,16 +112,17 @@ def batch_move_to_collection(
     result = {"success": [], "failed": []}
     for item_key in item_keys:
         try:
-            _record_batch_result(result, item_key, move_item_to_collection(zot, item_key, collection_key))
+            _record_batch_result(
+                result,
+                item_key,
+                move_item_to_collection(zot, item_key, collection_key),
+            )
         except Exception:
             result["failed"].append(item_key)
     return result
 
 
-def batch_delete_items(
-    zot: zotero.Zotero,
-    item_keys: list[str]
-) -> dict[str, list[str]]:
+def batch_delete_items(zot: zotero.Zotero, item_keys: list[str]) -> dict[str, list[str]]:
     """Move multiple items to trash.
 
     Args:

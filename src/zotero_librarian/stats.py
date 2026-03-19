@@ -3,6 +3,7 @@ Library statistics functions for Zotero.
 """
 
 from typing import Any
+
 from pyzotero import zotero
 
 from .client import _all_items
@@ -186,9 +187,7 @@ def pdf_status(zot: zotero.Zotero) -> dict[str, Any]:
         else:
             items_without_pdf += 1
 
-    pdf_coverage_pct = (
-        round(items_with_pdf / total_items * 100, 1) if total_items > 0 else 0.0
-    )
+    pdf_coverage_pct = round(items_with_pdf / total_items * 100, 1) if total_items > 0 else 0.0
 
     # Attachment totals
     total_attachments = sum(1 for _ in _all_items(zot, itemType="attachment"))

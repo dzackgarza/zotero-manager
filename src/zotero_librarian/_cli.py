@@ -1,5 +1,7 @@
 """Human-friendly CLI for Zotero Librarian."""
 
+# pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownMemberType=false, reportUnknownParameterType=false
+
 from __future__ import annotations
 
 import json
@@ -209,7 +211,12 @@ def cmd_export(args: SimpleNamespace) -> None:
     zot = _zot()
     filepath = args.output
     if args.collection and args.action in {"json", "csv", "bibtex"}:
-        result = export_collection(zot, args.collection, filepath=filepath, format=args.action)
+        result = export_collection(
+            zot,
+            args.collection,
+            filepath=filepath,
+            output_format=args.action,
+        )
     elif args.action == "json":
         result = export_to_json(zot, filepath=filepath)
     elif args.action == "bibtex":

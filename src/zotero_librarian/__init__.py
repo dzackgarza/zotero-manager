@@ -24,6 +24,6 @@ Modules:
     _cli         — human-friendly CLI entry point
 """
 
-from .client import get_zotero
+from .client import get_zotero as get_zotero
 
 __version__ = "0.2.0"

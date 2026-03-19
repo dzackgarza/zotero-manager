@@ -1,6 +1,6 @@
-from __future__ import annotations
-
 """Tag management functions for Zotero library."""
+
+from __future__ import annotations
 
 from typing import Any
 
