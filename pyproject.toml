@@ -55,4 +55,4 @@ include = [
 exclude = ["src/zotero_librarian/arxiv.py"]
 
 [project.scripts]
-zotero-lib = "zotero_librarian._cli:main"
+zotero-librarian = "zotero_librarian._cli:main"
